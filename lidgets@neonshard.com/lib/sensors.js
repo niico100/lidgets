@@ -91,7 +91,33 @@ export const METRIC_DEFS = [
     {id: 'net', name: 'NET', icon: 'network-symbolic.svg', title: N_('Network')},
     {id: 'fan', name: 'FAN', icon: 'fan-symbolic.svg', title: N_('Fan')},
     {id: 'battery', name: 'BAT', icon: 'battery-symbolic.svg', title: N_('Battery')},
+    {id: 'audio-out', name: 'OUT', icon: 'speaker-symbolic.svg', title: N_('Audio Output')},
+    {id: 'audio-in', name: 'MIC', icon: 'microphone-symbolic.svg', title: N_('Audio Input')},
 ];
+
+/*
+ * Default sink and source volume, mute state and device name, one block per
+ * device. Run through wpctl in a subprocess, so it is queried asynchronously.
+ */
+const AUDIO_SCRIPT = ['SINK', 'SOURCE'].map(kind =>
+    `echo "@${kind}"; wpctl get-volume @DEFAULT_AUDIO_${kind}@; ` +
+    `wpctl inspect @DEFAULT_AUDIO_${kind}@ | grep -m1 'node.description'`).join('; ');
+
+export function parseAudio(text) {
+    const out = {};
+    // Split on marker lines only, so an '@' in a device name is harmless.
+    const parts = text.split(/^@(SINK|SOURCE)$/m);
+    for (let i = 1; i + 1 < parts.length; i += 2) {
+        const [kind, lines] = [parts[i], [parts[i + 1]]];
+        const id = {SINK: 'audio-out', SOURCE: 'audio-in'}[kind];
+        const volume = lines.join('\n').match(/Volume:\s*([\d.]+)(\s*\[MUTED\])?/);
+        if (!id || !volume)
+            continue;
+        const name = lines.join('\n').match(/node\.description\s*=\s*"(.*)"/)?.[1] ?? '';
+        out[id] = {percent: Math.round(Number(volume[1]) * 100), muted: Boolean(volume[2]), name};
+    }
+    return out;
+}
 
 export class Sensors {
     constructor(settings = null) {
@@ -108,6 +134,9 @@ export class Sensors {
         this._diskCache = null;
         this._diskPending = false;
         this._diskMount = '/';
+        this._audio = GLib.find_program_in_path('wpctl') !== null;
+        this._audioCache = {};
+        this._audioPending = false;
     }
 
     /* ------------------------------------------------------------ discovery */
@@ -223,6 +252,10 @@ export class Sensors {
             ok.add('fan');
         if (this._battery)
             ok.add('battery');
+        if (this._audio) {
+            ok.add('audio-out');
+            ok.add('audio-in');
+        }
         return [...METRIC_DEFS.filter(def => ok.has(def.id)), ...this._gpus.available()];
     }
 
@@ -342,6 +375,31 @@ export class Sensors {
             });
     }
 
+    _refreshAudioAsync() {
+        if (this._audioPending)
+            return;
+        this._audioPending = true;
+        try {
+            const proc = Gio.Subprocess.new(['sh', '-c', AUDIO_SCRIPT],
+                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE);
+            proc.communicate_utf8_async(null, this._cancellable, (source, result) => {
+                try {
+                    const [, stdout] = source.communicate_utf8_finish(result);
+                    if (!this._destroyed)
+                        this._audioCache = parseAudio(stdout ?? '');
+                } catch {
+                    if (!this._destroyed)
+                        this._audioCache = {};
+                } finally {
+                    if (!this._destroyed)
+                        this._audioPending = false;
+                }
+            });
+        } catch {
+            this._audioPending = false;
+        }
+    }
+
     /*
      * Returns {id: {short, detail}} for every available metric. `short` is the
      * compact panel form; `detail` is the fuller dropdown form.
@@ -409,6 +467,19 @@ export class Sensors {
             put('battery',
                 capacity === null ? '--' : `${charging}${Math.round(capacity)}%`,
                 capacity === null ? '--' : `${Math.round(capacity)}%  (${status || 'unknown'})`);
+        }
+
+        if (this._audio) {
+            this._refreshAudioAsync();
+            for (const id of ['audio-out', 'audio-in']) {
+                const audio = this._audioCache[id];
+                if (!audio) {
+                    put(id, '--');
+                    continue;
+                }
+                const level = audio.muted ? 'muted' : `${audio.percent}%`;
+                put(id, level, audio.name ? `${level}  (${audio.name})` : level);
+            }
         }
 
         return out;

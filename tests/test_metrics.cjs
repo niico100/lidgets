@@ -75,3 +75,15 @@ for (const symbols of [true, false]) {
     assert.deepEqual(visible(), ['gpu:igpu']);
 }
 console.log('Panel hides disconnected GPUs, preserves dropdown status and restores reconnected GPUs.');
+// Audio: wpctl output parses into volume, mute and device name.
+{
+    const sensors = fs.readFileSync('lidgets@neonshard.com/lib/sensors.js', 'utf8');
+    const parseAudio = vm.runInNewContext(`(${sensors.match(/export function parseAudio[\s\S]*?\n}\n/)[0]
+        .replace('export function parseAudio', 'function')})`);
+    const parsed = parseAudio('@SINK\nVolume: 0.24\n  * node.description = "WH-1000XM5"\n' +
+        '@SOURCE\nVolume: 0.88 [MUTED]\n  * node.description = "RODE NT-USB"\n');
+    assert.deepEqual(JSON.parse(JSON.stringify(parsed)), {
+        'audio-out': {percent: 24, muted: false, name: 'WH-1000XM5'},
+        'audio-in': {percent: 88, muted: true, name: 'RODE NT-USB'},
+    });
+}
