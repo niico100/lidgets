@@ -369,7 +369,9 @@ class MarketsIndicator extends PanelMenu.Button {
                 this._range = range.id;
                 this._refreshGraphs();
             });
-            this._rangeButtons.set(range.id, button);
+            if (!this._rangeButtons.has(range.id))
+                this._rangeButtons.set(range.id, []);
+            this._rangeButtons.get(range.id).push(button);
             buttonRow.add_child(button);
         }
         return buttonRow;
@@ -417,8 +419,10 @@ class MarketsIndicator extends PanelMenu.Button {
     }
 
     _refreshGraphs() {
-        for (const [id, button] of this._rangeButtons ?? [])
-            button.checked = id === this._range;
+        for (const [id, buttons] of this._rangeButtons ?? []) {
+            for (const button of buttons)
+                button.checked = id === this._range;
+        }
         for (const graph of this._visibleGraphs()) {
             this._updateGraph(graph);
             this._loadHistory(graph.symbol, this._range);
