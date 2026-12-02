@@ -21,6 +21,7 @@ import {
 } from './lib/timezones.js';
 import {USER_AGENT, searchSymbols, shortSymbol} from './lib/quotes.js';
 import {CURRENCIES, MAX_CURRENCY_PAIRS} from './lib/currencies.js';
+import {formatRes, parseState} from './lib/display-config.js';
 
 /*
  * Long enough that ordinary typing produces one request rather than one per
@@ -148,6 +149,7 @@ export default class LidgetsPreferences extends ExtensionPreferences {
         window.add(this._currencyPage(settings));
         window.add(this._marketsPage(settings));
         window.add(this._metricsPage(settings));
+        window.add(this._displaysPage(settings));
     }
 
     /* ---------------------------------------------------------------- general */
@@ -185,6 +187,8 @@ export default class LidgetsPreferences extends ExtensionPreferences {
             ['markets-enabled', _('Stocks and crypto'),
                 _('Prices with 24-hour change; choose tickers on the Markets page')],
             ['metrics-enabled', _('System metrics'), _('CPU, GPU, memory, disk and more')],
+            ['displays-enabled', _('Displays'),
+                _('Resolution and refresh rate of each display; pick which show on the Displays page')],
             ['codex-enabled', _('Codex limits'), _('Subscription allowance remaining; requires Codex CLI login')],
             ['claude-enabled', _('Claude Code limits'), _('5-hour and weekly allowance remaining; connect below')],
             ['grok-enabled', _('Grok limits'), _('Weekly allowance remaining from the Grok desktop cache')],
@@ -1267,6 +1271,69 @@ export default class LidgetsPreferences extends ExtensionPreferences {
         mountRow.connect('notify::selected',
             () => settings.set_string('metrics-disk-mount', mounts[mountRow.selected]));
         diskGroup.add(mountRow);
+
+        return page;
+    }
+
+    /* --------------------------------------------------------------- displays */
+
+    _displaysPage(settings) {
+        const page = new Adw.PreferencesPage({
+            title: _('Displays'),
+            icon_name: 'video-display-symbolic',
+        });
+
+        const options = new Adw.PreferencesGroup({title: _('Display')});
+        page.add(options);
+        const enabled = new Adw.SwitchRow({title: _('Show displays')});
+        settings.bind('displays-enabled', enabled, 'active', Gio.SettingsBindFlags.DEFAULT);
+        options.add(enabled);
+
+        const group = new Adw.PreferencesGroup({
+            title: _('Show resolution in the panel'),
+            description: _('Ticked displays show their resolution in the panel. With none ticked it shows a monitor icon. Every display is listed in the dropdown either way.'),
+        });
+        page.add(group);
+        settings.bind('displays-enabled', group, 'sensitive',
+            Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.NO_SENSITIVITY);
+
+        let displays = [];
+        try {
+            const reply = Gio.DBus.session.call_sync('org.gnome.Mutter.DisplayConfig',
+                '/org/gnome/Mutter/DisplayConfig', 'org.gnome.Mutter.DisplayConfig',
+                'GetCurrentState', null, null, Gio.DBusCallFlags.NONE, -1, null);
+            displays = parseState(reply.recursiveUnpack()).displays
+                .sort((a, b) => a.number - b.number);
+        } catch {
+            group.add(new Adw.ActionRow({title: _('Display information unavailable')}));
+        }
+
+        const shown = settings.get_strv('displays-show');
+        // Remembered displays that are unplugged stay ticked for next time.
+        const known = new Map(displays.map(d => [d.key,
+            `${_('Display')} ${d.number} — ${d.name}`]));
+        for (const key of shown.filter(k => !known.has(k)))
+            known.set(key, `${key.split('|').slice(0, 2).join(' ')} (${_('disconnected')})`);
+
+        for (const [key, title] of known) {
+            const display = displays.find(d => d.key === key);
+            const check = new Gtk.CheckButton({active: shown.includes(key), valign: Gtk.Align.CENTER});
+            const row = new Adw.ActionRow({
+                title,
+                subtitle: display ? `${display.spec.connector} · ${display.spec.vendor} ${display.spec.product} · ` +
+                    `${display.current ? formatRes(display.current) : _('Disabled')}` : '',
+                activatable: true,
+            });
+            row.add_prefix(check);
+            row.activatable_widget = check;
+            check.connect('toggled', () => {
+                const selected = settings.get_strv('displays-show').filter(k => k !== key);
+                if (check.active)
+                    selected.push(key);
+                settings.set_strv('displays-show', selected);
+            });
+            group.add(row);
+        }
 
         return page;
     }

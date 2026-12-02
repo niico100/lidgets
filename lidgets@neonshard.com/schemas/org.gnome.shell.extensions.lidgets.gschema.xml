@@ -202,6 +202,15 @@
     </key>
 
     <!-- Metrics -->
+    <key name="displays-enabled" type="b">
+      <default>true</default>
+      <summary>Show connected displays</summary>
+    </key>
+    <key name="displays-show" type="as">
+      <default>[]</default>
+      <summary>Displays whose resolution shows in the panel</summary>
+      <description>Each entry is vendor|product|serial. With none, the panel shows a monitor icon.</description>
+    </key>
     <key name="metrics-enabled" type="b">
       <default>true</default>
       <summary>Show system metrics</summary>

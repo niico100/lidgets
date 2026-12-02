@@ -17,6 +17,7 @@ import {CurrencyIndicator} from './lib/currency.js';
 import {MarketsIndicator} from './lib/markets.js';
 import {MetricsIndicator} from './lib/metrics.js';
 import {CodexIndicator, ClaudeIndicator, GrokIndicator} from './lib/usage.js';
+import {DisplaysIndicator} from './lib/displays.js';
 import {RemoteBanner} from './lib/remote.js';
 import {Drawer} from './lib/drawer.js';
 import {
@@ -35,6 +36,7 @@ const WIDGETS = [
     // Switched off, it stays in the panel as a placeholder.
     {key: 'markets-enabled', role: 'lidgets-markets', ctor: MarketsIndicator, placeholder: true},
     {key: 'metrics-enabled', role: 'lidgets-metrics', ctor: MetricsIndicator},
+    {key: 'displays-enabled', role: 'lidgets-displays', ctor: DisplaysIndicator},
     {key: 'codex-enabled', role: 'lidgets-codex', ctor: CodexIndicator},
     {key: 'claude-enabled', role: 'lidgets-claude', ctor: ClaudeIndicator},
     {key: 'grok-enabled', role: 'lidgets-grok', ctor: GrokIndicator},
