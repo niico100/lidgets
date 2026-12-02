@@ -75,13 +75,6 @@ class MarketsIndicator extends PanelMenu.Button {
         box.add_child(this._label);
         this.add_child(box);
 
-        /*
-         * Switched off in preferences, the panel keeps only a chart icon,
-         * but the dropdown still lists every price. Toggling the setting
-         * rebuilds every widget, so this is decided once here.
-         */
-        this._panelOff = !settings.get_boolean('markets-enabled');
-
         this._session = new Soup.Session({
             timeout: HTTP_TIMEOUT_SECONDS,
             user_agent: USER_AGENT,
@@ -248,7 +241,7 @@ class MarketsIndicator extends PanelMenu.Button {
         const inPanel = tickers.filter(t => t.inPanel);
         const showValues = this._settings.get_boolean('market-panel-price') ||
             this._settings.get_boolean('market-panel-change');
-        const showText = !this._panelOff && showValues && inPanel.length > 0;
+        const showText = showValues && inPanel.length > 0;
         this._icon.visible = !showText;
         this._label.visible = showText;
         if (showText)

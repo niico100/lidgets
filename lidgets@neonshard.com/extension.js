@@ -33,8 +33,7 @@ const WIDGETS = [
     {key: 'clocks-enabled', role: 'lidgets-clocks', ctor: ClocksIndicator},
     {key: 'weather-enabled', role: 'lidgets-weather', ctor: WeatherIndicator},
     {key: 'currency-enabled', role: 'lidgets-currency', ctor: CurrencyIndicator},
-    // Switched off, it stays in the panel as a placeholder.
-    {key: 'markets-enabled', role: 'lidgets-markets', ctor: MarketsIndicator, placeholder: true},
+    {key: 'markets-enabled', role: 'lidgets-markets', ctor: MarketsIndicator},
     {key: 'metrics-enabled', role: 'lidgets-metrics', ctor: MetricsIndicator},
     {key: 'displays-enabled', role: 'lidgets-displays', ctor: DisplaysIndicator},
     {key: 'codex-enabled', role: 'lidgets-codex', ctor: CodexIndicator},
@@ -231,7 +230,7 @@ export default class LidgetsExtension extends Extension {
 
         let offset = 0;
         for (const widget of WIDGETS) {
-            if (!widget.placeholder && !this._settings.get_boolean(widget.key))
+            if (!this._settings.get_boolean(widget.key))
                 continue;
 
             // Reclaim the role if a previous run died before releasing it.
