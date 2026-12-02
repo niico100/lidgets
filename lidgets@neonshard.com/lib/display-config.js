@@ -69,10 +69,11 @@ export function nativeMode(display) {
     return best;
 }
 
-export function maxRefresh(display, size = null) {
-    return Math.max(0, ...display.modes
-        .filter(m => !size || (m.width === size.width && m.height === size.height))
-        .map(m => m.refresh));
+/* Highest refresh worth quoting: tiny legacy modes are ignored when possible. */
+export function fastestMode(display) {
+    const usable = display.modes.filter(m => m.width * m.height >= 1920 * 1080);
+    return (usable.length ? usable : display.modes)
+        .reduce((best, m) => !best || m.refresh > best.refresh ? m : best, null);
 }
 
 /*

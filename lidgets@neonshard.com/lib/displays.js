@@ -17,7 +17,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {
-    buildConfig, formatHz, formatRes, maxRefresh, nativeMode, nativeTarget,
+    buildConfig, fastestMode, formatHz, formatRes, nativeMode, nativeTarget,
     orientation, parseState, refreshOptions,
 } from './display-config.js';
 
@@ -137,35 +137,31 @@ class DisplaysIndicator extends PanelMenu.Button {
         const {current, spec} = display;
         const native = nativeMode(display);
         const active = Boolean(current && display.logical);
-        const primary = display.logical?.primary ? `, ${_('primary')}` : '';
+        const primary = display.logical?.primary ? ` · ${_('primary')}` : '';
+        const fastest = fastestMode(display);
+        const shown = active ? current : native;
+        // Only name another resolution when it is genuinely faster.
+        const maxAt = formatHz(fastest.refresh) === formatHz(refreshOptions(display, shown)[0]?.refresh ?? 0)
+            ? '' : ` @ ${formatRes(fastest)}`;
 
         this.menu.addMenuItem(new PopupMenu.PopupMenuItem(
-            `${_('Display')} ${display.number} — ${display.name} (${spec.connector}${primary})`,
-            {reactive: false}));
-        this._info(`${_('Model')}: ${spec.vendor} ${spec.product}`);
-        this._info(`${_('Resolution')}: ${active ? formatRes(current) : _('Disabled')}` +
-            ` · ${_('native')} ${formatRes(native)}`);
-        const here = active ? maxRefresh(display, current) : 0;
-        const overall = maxRefresh(display);
-        const best = display.modes.find(m => m.refresh === overall);
-        const max = here === overall || !active
-            ? formatHz(overall) : `${formatHz(here)} · ${formatHz(overall)} @ ${formatRes(best)}`;
-        this._info(`${_('Refresh')}: ${active ? formatHz(current.refresh) : '—'} · ${_('max')} ${max}`);
-        this._info(`${_('Orientation')}: ${orientation(display)}`);
+            `${display.number} · ${display.name} · ${spec.connector}${primary}`, {reactive: false}));
+        this._info(`${spec.product} (${spec.vendor}) · ${orientation(display)}`);
+        this._info(`${active ? `${formatRes(current)} @ ${formatHz(current.refresh)}` : _('Disabled')}` +
+            ` · ${_('native')} ${formatRes(native)} · ${_('max')} ${formatHz(fastest.refresh)}${maxAt}`);
 
         if (!active)
             return;
 
         const target = nativeTarget(display);
         if (target && (target.width !== current.width || target.height !== current.height)) {
-            this.menu.addAction(`${_('Switch to native')} ${formatRes(target)} @ ${formatHz(target.refresh)}`,
+            this.menu.addAction(`${_('Use native')} ${formatRes(target)} @ ${formatHz(target.refresh)}`,
                 () => this._apply(display, target));
         }
 
         const rates = refreshOptions(display, current);
         if (rates.length > 1) {
-            const sub = new PopupMenu.PopupSubMenuMenuItem(
-                `${_('Refresh rate')}: ${formatHz(current.refresh)}`);
+            const sub = new PopupMenu.PopupSubMenuMenuItem(_('Refresh rate'));
             for (const mode of rates) {
                 const item = sub.menu.addAction(formatHz(mode.refresh), () => this._apply(display, mode));
                 if (formatHz(mode.refresh) === formatHz(current.refresh))

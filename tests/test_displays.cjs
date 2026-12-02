@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync('lidgets@neonshard.com/lib/display-config.js', 'utf8')
     .replace(/^export /gm, '');
 const context = vm.createContext({});
-vm.runInContext(`${source}\nglobalThis.M = {parseState, nativeMode, nativeTarget, refreshOptions, orientation, buildConfig, formatHz, maxRefresh};`, context);
+vm.runInContext(`${source}\nglobalThis.M = {parseState, nativeMode, nativeTarget, refreshOptions, orientation, buildConfig, formatHz, fastestMode};`, context);
 const {M} = context;
 // Values from the vm realm have foreign prototypes; compare them as JSON.
 const plain = v => JSON.parse(JSON.stringify(v));
@@ -30,7 +30,7 @@ assert.equal(M.orientation(lg), 'Portrait (90°)');
 assert.equal(M.orientation(sam), 'Landscape');
 assert.equal(M.formatHz(59.997), '60 Hz');
 assert.equal(M.formatHz(59.94), '59.94 Hz');
-assert.equal(M.maxRefresh(sam), 164.99);
+assert.equal(M.fastestMode(sam).refresh, 164.99);
 assert.deepEqual(plain(M.refreshOptions(lg, lg.current).map(m => m.id)), ['3840x2160@59.997', '3840x2160@30']);
 // Fixed-rate current mode keeps fixed-rate twins.
 assert.deepEqual(plain(M.refreshOptions(sam, {width: 3840, height: 2160}).map(m => m.id)),
