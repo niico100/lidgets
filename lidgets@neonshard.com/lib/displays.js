@@ -18,7 +18,7 @@ import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js'
 
 import {
     buildConfig, fastestMode, formatHz, formatRes, nativeMode, nativeTarget,
-    orientation, parseState, refreshOptions,
+    orientation, parseState, refreshChoices, refreshOptions,
 } from './display-config.js';
 
 const BUS_NAME = 'org.gnome.Mutter.DisplayConfig';
@@ -159,12 +159,12 @@ class DisplaysIndicator extends PanelMenu.Button {
                 () => this._apply(display, target));
         }
 
-        const rates = refreshOptions(display, current);
-        if (rates.length > 1) {
+        const choices = refreshChoices(display);
+        if (choices.length > 1) {
             const sub = new PopupMenu.PopupSubMenuMenuItem(_('Refresh rate'));
-            for (const mode of rates) {
-                const item = sub.menu.addAction(formatHz(mode.refresh), () => this._apply(display, mode));
-                if (formatHz(mode.refresh) === formatHz(current.refresh))
+            for (const {mode, label} of choices) {
+                const item = sub.menu.addAction(label, () => this._apply(display, mode));
+                if (mode.id === current.id)
                     item.setOrnament(PopupMenu.Ornament.CHECK);
             }
             this.menu.addMenuItem(sub);

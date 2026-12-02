@@ -94,6 +94,29 @@ export function refreshOptions(display, size) {
     return [...seen.values()].sort((a, b) => b.refresh - a.refresh);
 }
 
+/*
+ * Refresh choices: every rate at the current resolution, then faster rates
+ * reachable at another usable resolution, skipping any beaten by a mode that
+ * is both at least as fast and at least as large.
+ */
+export function refreshChoices(display) {
+    const here = refreshOptions(display, display.current);
+    const top = Math.round(here[0]?.refresh ?? 0);
+    const faster = display.modes.filter(m =>
+        Math.round(m.refresh) > top && pixels(m) >= 1920 * 1080);
+    const hz = m => Math.round(m.refresh);
+    const beaten = m => faster.some(o => hz(o) >= hz(m) && pixels(o) >= pixels(m) &&
+        (hz(o) > hz(m) || pixels(o) > pixels(m)));
+    // One entry per resolution: its fastest mode.
+    const elsewhere = new Map(faster.filter(m => !beaten(m))
+        .map(m => refreshOptions(display, m)[0]).map(m => [m.id, m]));
+    return [
+        ...here.map(mode => ({mode, label: formatHz(mode.refresh)})),
+        ...[...elsewhere.values()].sort((a, b) => b.refresh - a.refresh)
+            .map(mode => ({mode, label: `${formatHz(mode.refresh)} @ ${formatRes(mode)}`})),
+    ];
+}
+
 /* The fastest native mode, matching the current variable-refresh choice. */
 export function nativeTarget(display) {
     const native = nativeMode(display);

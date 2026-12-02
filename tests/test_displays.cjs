@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync('lidgets@neonshard.com/lib/display-config.js', 'utf8')
     .replace(/^export /gm, '');
 const context = vm.createContext({});
-vm.runInContext(`${source}\nglobalThis.M = {parseState, nativeMode, nativeTarget, refreshOptions, orientation, buildConfig, formatHz, fastestMode};`, context);
+vm.runInContext(`${source}\nglobalThis.M = {parseState, nativeMode, nativeTarget, refreshOptions, orientation, buildConfig, formatHz, fastestMode, refreshChoices};`, context);
 const {M} = context;
 // Values from the vm realm have foreign prototypes; compare them as JSON.
 const plain = v => JSON.parse(JSON.stringify(v));
@@ -43,3 +43,7 @@ assert.deepEqual(plain(config), [
     [720, 353, 2, 0, true, [['DP-2', '6144x3456@59.994', {}]]],
 ]);
 console.log('displays ok');
+// A display with one rate at its resolution is offered faster ones elsewhere.
+assert.deepEqual(plain(M.refreshChoices(sam).map(c => c.label)),
+    ['60 Hz', '165 Hz @ 3840×2160']);
+console.log('refresh choices ok');
