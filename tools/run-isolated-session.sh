@@ -14,7 +14,13 @@ case ${WAYLAND_DISPLAY:-} in
 esac
 
 preview_runtime=$(mktemp -d "$desktop_runtime/lidgets-session.XXXXXXXX")
-trap 'rm -rf -- "$preview_runtime"' EXIT
+# The preview's document portal mounts real user files under doc/; never
+# recurse into it. Unmount first and keep rm on the runtime's own filesystem.
+cleanup() {
+    fusermount3 -uz "$preview_runtime/doc" 2>/dev/null || fusermount -uz "$preview_runtime/doc" 2>/dev/null || true
+    rm -rf --one-file-system -- "$preview_runtime"
+}
+trap cleanup EXIT
 export XDG_RUNTIME_DIR="$preview_runtime"
 export LIDGETS_SESSION_ISOLATED=1
 dbus-run-session -- "$@"
