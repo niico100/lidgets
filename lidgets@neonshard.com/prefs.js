@@ -137,6 +137,32 @@ function makeFlatButton(iconName, tooltip) {
     return button;
 }
 
+function findWidget(root, type) {
+    if (root instanceof type)
+        return root;
+    for (let child = root?.get_first_child(); child; child = child.get_next_sibling()) {
+        const found = findWidget(child, type);
+        if (found)
+            return found;
+    }
+    return null;
+}
+
+/*
+ * When the page tabs do not fit in the header, Adw.PreferencesWindow moves
+ * them to the bottom edge, which looks as if they vanished. Show that bar
+ * directly under the header instead. It is internal to libadwaita, so if the
+ * layout ever changes, leave the stock behaviour alone.
+ */
+function keepTabsOnTop(window) {
+    const bar = findWidget(window, Adw.ViewSwitcherBar);
+    const view = bar?.get_ancestor(Adw.ToolbarView);
+    if (!view)
+        return;
+    view.remove(bar);
+    view.add_top_bar(bar);
+}
+
 export default class LidgetsPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
@@ -150,6 +176,7 @@ export default class LidgetsPreferences extends ExtensionPreferences {
         window.add(this._marketsPage(settings));
         window.add(this._metricsPage(settings));
         window.add(this._displaysPage(settings));
+        keepTabsOnTop(window);
     }
 
     /* ---------------------------------------------------------------- general */
