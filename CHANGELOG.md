@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a camera button to the markets dropdown that saves a picture of just the
+  dropdown to Downloads as `markets-<date>_<time>.png`.
 - Click a ticker in the markets dropdown to unfold a price graph with 1d,
   1w, 1m, 1y and 5y ranges. Panel prices round to whole units, and the price and
   24-hour change can each be hidden from the panel. Switched off, the widget

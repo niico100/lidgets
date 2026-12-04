@@ -14,6 +14,8 @@ import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import Soup from 'gi://Soup?version=3.0';
 import PangoCairo from 'gi://PangoCairo';
+import Shell from 'gi://Shell';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as Config from 'resource:///org/gnome/shell/misc/config.js';
@@ -331,6 +333,8 @@ class MarketsIndicator extends PanelMenu.Button {
             {reactive: false, can_focus: false});
         updated.label.add_style_class_name('lidgets-dim');
         updated.label.opacity = 160;
+        updated.label.x_expand = true;
+        updated.add_child(this._buildScreenshotButton());
         this.menu.addMenuItem(updated);
         this._updatedLabel = updated.label;
         this.menu.addAction(_('Refresh prices'), () => this._fetchAll());
@@ -342,6 +346,60 @@ class MarketsIndicator extends PanelMenu.Button {
             this._expanded = null;
         if (this.menu.isOpen)
             this._refreshGraphs();
+    }
+
+    _buildScreenshotButton() {
+        const button = new St.Button({
+            style_class: 'lidgets-graph-range',
+            can_focus: true,
+            accessible_name: _('Save screenshot to Downloads'),
+            child: new St.Icon({
+                icon_name: 'camera-photo-symbolic',
+                style_class: 'popup-menu-icon',
+            }),
+        });
+        button.connect('clicked', () => this._saveScreenshot(button).catch(e => {
+            console.error(`[Lidgets] Markets screenshot failed: ${e.message}`);
+            Main.notifyError(_('Could not save markets screenshot'), e.message);
+        }));
+        return button;
+    }
+
+    // Grabs only the dropdown's rectangle, with this button left out of it.
+    async _saveScreenshot(button) {
+        const [x, y] = this.menu.box.get_transformed_position();
+        const [width, height] = this.menu.box.get_transformed_size();
+        const stream = Gio.MemoryOutputStream.new_resizable();
+        button.reactive = false;
+        button.opacity = 0;
+        try {
+            // The shell has already promisified screenshot_area.
+            await new Shell.Screenshot().screenshot_area(Math.round(x), Math.round(y),
+                Math.round(width), Math.round(height), stream);
+        } finally {
+            // A price refresh cannot replace the button, but a settings change can.
+            if (!this._destroyed && button.get_stage()) {
+                button.opacity = 255;
+                button.reactive = true;
+            }
+        }
+        stream.close(null);
+
+        const folder = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD) ??
+            GLib.get_home_dir();
+        const name = `markets-${GLib.DateTime.new_now_local().format('%Y-%m-%d_%H-%M-%S')}.png`;
+        const file = Gio.File.new_for_path(GLib.build_filenamev([folder, name]));
+        await new Promise((resolve, reject) => {
+            file.replace_contents_bytes_async(stream.steal_as_bytes(), null, false,
+                Gio.FileCreateFlags.NONE, null, (source, result) => {
+                    try {
+                        resolve(source.replace_contents_finish(result));
+                    } catch (e) {
+                        reject(e);
+                    }
+                });
+        });
+        Main.notify(_('Markets screenshot saved'), file.get_path());
     }
 
     _buildRangeRow() {
