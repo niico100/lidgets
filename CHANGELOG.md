@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add an optional IP address widget showing the public address, the flag of the
+  country it is in, and "VPN" while internet traffic goes through a VPN.
 - Add a camera button to the markets dropdown that saves a picture of just the
   dropdown to Downloads as `markets-<date>_<time>.png`.
 - Click a ticker in the markets dropdown to unfold a price graph with 1d,

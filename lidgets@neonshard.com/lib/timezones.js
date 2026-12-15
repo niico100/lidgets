@@ -41,7 +41,7 @@ function loadTimezoneCountries() {
     return countries;
 }
 
-function countryFlag(countryCode) {
+export function countryFlag(countryCode) {
     if (!/^[A-Z]{2}$/.test(countryCode ?? ''))
         return '';
     return [...countryCode]

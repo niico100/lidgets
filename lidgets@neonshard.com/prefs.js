@@ -216,6 +216,8 @@ export default class LidgetsPreferences extends ExtensionPreferences {
             ['metrics-enabled', _('System metrics'), _('CPU, GPU, memory, disk and more')],
             ['displays-enabled', _('Displays'),
                 _('Resolution and refresh rate of each display; pick which show on the Displays page')],
+            ['ip-enabled', _('IP address'),
+                _('Public address with its country flag, marked VPN when traffic goes through one')],
             ['codex-enabled', _('Codex limits'), _('Subscription allowance remaining; requires Codex CLI login')],
             ['claude-enabled', _('Claude Code limits'), _('5-hour and weekly allowance remaining; connect below')],
             ['grok-enabled', _('Grok limits'), _('Weekly allowance remaining from the Grok desktop cache')],

@@ -18,6 +18,7 @@ import {MarketsIndicator} from './lib/markets.js';
 import {MetricsIndicator} from './lib/metrics.js';
 import {CodexIndicator, ClaudeIndicator, GrokIndicator} from './lib/usage.js';
 import {DisplaysIndicator} from './lib/displays.js';
+import {IpIndicator} from './lib/ip.js';
 import {RemoteBanner} from './lib/remote.js';
 import {Drawer} from './lib/drawer.js';
 import {
@@ -36,6 +37,7 @@ const WIDGETS = [
     {key: 'markets-enabled', role: 'lidgets-markets', ctor: MarketsIndicator},
     {key: 'metrics-enabled', role: 'lidgets-metrics', ctor: MetricsIndicator},
     {key: 'displays-enabled', role: 'lidgets-displays', ctor: DisplaysIndicator},
+    {key: 'ip-enabled', role: 'lidgets-ip', ctor: IpIndicator},
     {key: 'codex-enabled', role: 'lidgets-codex', ctor: CodexIndicator},
     {key: 'claude-enabled', role: 'lidgets-claude', ctor: ClaudeIndicator},
     {key: 'grok-enabled', role: 'lidgets-grok', ctor: GrokIndicator},

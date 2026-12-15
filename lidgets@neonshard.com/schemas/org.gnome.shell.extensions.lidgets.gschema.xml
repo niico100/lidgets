@@ -211,6 +211,10 @@
       <summary>Displays whose resolution shows in the panel</summary>
       <description>Each entry is vendor|product|serial. With none, the panel shows a monitor icon.</description>
     </key>
+    <key name="ip-enabled" type="b">
+      <default>false</default>
+      <summary>Show the public IP address, its country and VPN state</summary>
+    </key>
     <key name="metrics-enabled" type="b">
       <default>true</default>
       <summary>Show system metrics</summary>

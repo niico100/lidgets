@@ -47,6 +47,9 @@ gnome-extensions install --force dist/lidgets@neonshard.com.shell-extension.zip
 Lidgets contains no telemetry. When weather is enabled it sends the configured
 coordinates to Open-Meteo for forecasts. Searching for a location in
 preferences sends the entered place name to Open-Meteo's geocoding service.
+When the IP address widget is enabled it asks ipwho.is for this computer's
+public address and country every five minutes and when the network changes.
+
 When the currency converter is enabled it sends the selected currency pair to
 Frankfurter for a reference exchange rate; the amount stays on the device.
 When the stocks and crypto widget is enabled it sends the chosen ticker
@@ -169,6 +172,8 @@ lidgets@neonshard.com/
     metrics.js     metrics panel indicator
     clocks.js      world clocks indicator
     weather.js     Open-Meteo indicator
+    ip.js          Public IP address, country flag and VPN state
+    ip-info.js     Pure parsing for ip.js, covered by tests
     currency.js    Frankfurter currency converter
     markets.js     stocks and crypto indicator
     quotes.js      Yahoo Finance search and quote parsing; imported by prefs.js too
