@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Show just `$` in the panel when no currency conversion is displayed.
 - Choose which weather readings the panel shows: symbol, temperature, chance of
   rain, high and low, each with its own switch in **Preferences → Weather**.
 - Add an optional IP address widget showing the public address, the flag of the

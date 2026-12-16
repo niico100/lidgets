@@ -23,7 +23,7 @@ const API_ROOT = 'https://api.frankfurter.dev/v2/rate';
 const HTTP_TIMEOUT_SECONDS = 15;
 const REFRESH_SECONDS = 6 * 60 * 60;
 const CONVERSION_DISPLAY_SECONDS = 60 * 60;
-const CURRENCY_SYMBOLS = '$ £ € ¥';
+const PLACEHOLDER = '$';
 const MIN_AMOUNT = 0.000001;
 const MAX_AMOUNT = 1_000_000_000_000;
 
@@ -407,7 +407,7 @@ class CurrencyIndicator extends PanelMenu.Button {
         const amount = this._amount();
         const {from, to} = this._pair();
         if (!this._conversionIsRecent()) {
-            this._label.text = CURRENCY_SYMBOLS;
+            this._label.text = PLACEHOLDER;
         } else if (this._rate === null) {
             this._label.text = this._failed ? '⚠ FX' : '💱 …';
         } else {
