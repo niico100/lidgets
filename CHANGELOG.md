@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Choose which weather readings the panel shows: symbol, temperature, chance of
+  rain, high and low, each with its own switch in **Preferences → Weather**.
 - Add an optional IP address widget showing the public address, the flag of the
   country it is in, and "VPN" while internet traffic goes through a VPN.
 - Add a camera button to the markets dropdown that saves a picture of just the

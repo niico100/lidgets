@@ -172,6 +172,7 @@ lidgets@neonshard.com/
     metrics.js     metrics panel indicator
     clocks.js      world clocks indicator
     weather.js     Open-Meteo indicator
+    weather-panel.js  Panel readings to show; imported by prefs.js too
     ip.js          Public IP address, country flag and VPN state
     ip-info.js     Pure parsing for ip.js, covered by tests
     currency.js    Frankfurter currency converter

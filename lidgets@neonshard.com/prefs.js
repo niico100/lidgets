@@ -14,6 +14,7 @@ import Soup from 'gi://Soup?version=3.0';
 import {ExtensionPreferences, gettext as _}
     from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
+import {WEATHER_PARTS} from './lib/weather-panel.js';
 import {Sensors, listMountPoints} from './lib/sensors.js';
 import {geocode, makeJsonFetcher, describePlace} from './lib/geocode.js';
 import {
@@ -712,6 +713,36 @@ export default class LidgetsPreferences extends ExtensionPreferences {
             subtitle: _('Minutes between forecast updates'),
             adjustment: refreshAdjustment,
         }));
+
+        /* --------------------------------------------------------------- panel */
+
+        const panelGroup = new Adw.PreferencesGroup({
+            title: _('Shown in the panel'),
+            description: _('With everything off, the weather symbol stays so the forecast can still be opened.'),
+        });
+        settings.bind('weather-enabled', panelGroup, 'sensitive', Gio.SettingsBindFlags.GET);
+        page.add(panelGroup);
+
+        const partTitles = {
+            symbol: [_('Weather symbol'), _('Current conditions')],
+            temperature: [_('Current temperature'), ''],
+            rain: [_('Chance of rain'), _('Highest over the next 8 hours')],
+            high: [_('High'), _('Warmest today')],
+            low: [_('Low'), _('Coldest today')],
+        };
+        for (const part of WEATHER_PARTS) {
+            const [title, subtitle] = partTitles[part];
+            const row = new Adw.SwitchRow({
+                title, subtitle,
+                active: settings.get_strv('weather-show').includes(part),
+            });
+            row.connect('notify::active', () => {
+                const shown = settings.get_strv('weather-show');
+                settings.set_strv('weather-show', WEATHER_PARTS.filter(
+                    p => p === part ? row.active : shown.includes(p)));
+            });
+            panelGroup.add(row);
+        }
 
         /* ------------------------------------------------------------ location */
 

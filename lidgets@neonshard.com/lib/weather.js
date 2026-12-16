@@ -19,6 +19,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {geocode, makeJsonFetcher, watchNetworkRecovery} from './geocode.js';
+import {panelText} from './weather-panel.js';
 
 
 // WMO weather code -> symbol, per https://open-meteo.com/en/docs
@@ -158,6 +159,7 @@ class WeatherIndicator extends PanelMenu.Button {
                 key => settings.connect(`changed::${key}`, () => this._reload())),
             settings.connect('changed::weather-refresh-minutes',
                 () => this._restartWeatherTimer()),
+            settings.connect('changed::weather-show', () => this._render()),
         ];
 
         this.connect('destroy', () => this._onDestroy());
@@ -343,9 +345,9 @@ class WeatherIndicator extends PanelMenu.Button {
         const high = Math.round(data.daily.temperature_2m_max[0]);
         const low = Math.round(data.daily.temperature_2m_min[0]);
 
-        this._label.text =
-            `${this._symbolNow()} ${current}°  ` +
-            `${rainChance}%🌧  H:${high}° L:${low}°`;
+        this._label.text = panelText(this._settings.get_strv('weather-show'), {
+            symbol: this._symbolNow(), temperature: current, rain: rainChance, high, low,
+        });
 
         this._buildMenu();
     }

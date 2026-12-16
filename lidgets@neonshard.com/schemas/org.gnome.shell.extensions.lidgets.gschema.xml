@@ -195,6 +195,11 @@
       <summary>Units</summary>
       <description>metric: Celsius and km/h. imperial: Fahrenheit and mph.</description>
     </key>
+    <key name="weather-show" type="as">
+      <default>['symbol','temperature','rain','high','low']</default>
+      <summary>Weather readings shown in the panel</summary>
+      <description>Any of symbol, temperature, rain, high and low. With none, the symbol is shown.</description>
+    </key>
     <key name="weather-refresh-minutes" type="i">
       <default>30</default>
       <range min="5" max="360"/>

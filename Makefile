@@ -11,6 +11,7 @@ check:
 	@node tests/test_markets.cjs
 	@node tests/test_displays.cjs
 	@node tests/test_ip.cjs
+	@node tests/test_weather.cjs
 	@PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py'
 	@for file in $(SOURCE_DIR)/extension.js $(SOURCE_DIR)/prefs.js $(SOURCE_DIR)/lib/*.js; do \
 		node --check "$$file" || exit 1; \
