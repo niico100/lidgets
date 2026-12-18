@@ -22,7 +22,10 @@ import {makeJsonFetcher, watchNetworkRecovery} from './geocode.js';
 import {family, isVpnLink, nextLookupSeconds, parseLookup, parseRoute} from './ip-info.js';
 import {countryFlag} from './timezones.js';
 
-const LOOKUP_URL = 'https://ipwho.is/?fields=success,message,ip,country,country_code';
+// api.ipify.org has no IPv6 address, so it always answers with the IPv4 one.
+const IPV4_URL = 'https://api.ipify.org?format=json';
+const LOOKUP_ROOT = 'https://ipwho.is/';
+const LOOKUP_FIELDS = '?fields=success,message,ip,country,country_code';
 const HTTP_TIMEOUT_SECONDS = 15;
 // Exit-node switches change routes without any network-changed signal.
 const ROUTE_CHECK_SECONDS = 10;
@@ -152,16 +155,26 @@ class IpIndicator extends PanelMenu.Button {
         // A kept-alive connection would still report the address from before
         // a VPN came up, or hang; start on a fresh one.
         this._session.abort();
-        this._fetchJson(LOOKUP_URL, data => {
+        // Prefer the IPv4 address; an IPv6-only network falls back to the
+        // caller's own address, whichever family it is.
+        this._fetchJson(IPV4_URL, v4 => {
             if (this._destroyed || generation !== this._generation)
                 return;
-            const address = parseLookup(data);
-            this._failures = address ? 0 : this._failures + 1;
-            this._lookupAt = monotonicMs() + nextLookupSeconds(this._failures) * 1000;
-            // After a failure the route is unchanged, so the last answer stands.
-            this._address = address ?? this._address;
-            this._render();
+            const ip = typeof v4?.ip === 'string' && /^[0-9.]+$/.test(v4.ip) ? v4.ip : '';
+            this._fetchJson(`${LOOKUP_ROOT}${ip}${LOOKUP_FIELDS}`, data =>
+                this._onLookup(generation, data));
         });
+    }
+
+    _onLookup(generation, data) {
+        if (this._destroyed || generation !== this._generation)
+            return;
+        const address = parseLookup(data);
+        this._failures = address ? 0 : this._failures + 1;
+        this._lookupAt = monotonicMs() + nextLookupSeconds(this._failures) * 1000;
+        // After a failure the route is unchanged, so the last answer stands.
+        this._address = address ?? this._address;
+        this._render();
     }
 
     _render() {

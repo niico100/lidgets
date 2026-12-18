@@ -47,8 +47,9 @@ gnome-extensions install --force dist/lidgets@neonshard.com.shell-extension.zip
 Lidgets contains no telemetry. When weather is enabled it sends the configured
 coordinates to Open-Meteo for forecasts. Searching for a location in
 preferences sends the entered place name to Open-Meteo's geocoding service.
-When the IP address widget is enabled it asks ipwho.is for this computer's
-public address and country every five minutes and when the network changes.
+When the IP address widget is enabled it asks ipify for this computer's public
+IPv4 address and ipwho.is for its country, every five minutes and when the
+network changes.
 
 When the currency converter is enabled it sends the selected currency pair to
 Frankfurter for a reference exchange rate; the amount stays on the device.
