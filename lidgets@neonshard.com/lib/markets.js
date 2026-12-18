@@ -64,7 +64,8 @@ class MarketsIndicator extends PanelMenu.Button {
         const box = new St.BoxLayout({y_align: Clutter.ActorAlign.CENTER});
         this._icon = new St.Icon({
             gicon: new Gio.FileIcon({file: ICON_FILE}),
-            style_class: 'system-status-icon',
+            icon_size: 16,
+            style_class: 'system-status-icon lidgets-panel-icon',
             y_align: Clutter.ActorAlign.CENTER,
         });
         this._label = new St.Label({

@@ -126,7 +126,7 @@ class MetricsIndicator extends PanelMenu.Button {
                     gicon: new Gio.FileIcon({file: iconFile}),
                     icon_size: 16,
                     y_align: Clutter.ActorAlign.CENTER,
-                    style_class: 'system-status-icon lidgets-metric-icon',
+                    style_class: 'system-status-icon lidgets-panel-icon',
                 }));
             }
 

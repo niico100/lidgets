@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep the markets and displays icons panel-sized when they are shown in the
+  drawer.
 - Show just `$` in the panel when no currency conversion is displayed.
 - Choose which weather readings the panel shows: symbol, temperature, chance of
   rain, high and low, each with its own switch in **Preferences → Weather**.

@@ -41,7 +41,8 @@ class DisplaysIndicator extends PanelMenu.Button {
         const box = new St.BoxLayout({style_class: 'lidgets-label'});
         this._icon = new St.Icon({
             icon_name: 'video-display-symbolic',
-            style_class: 'system-status-icon',
+            icon_size: 16,
+            style_class: 'system-status-icon lidgets-panel-icon',
             y_align: Clutter.ActorAlign.CENTER,
         });
         this._label = new St.Label({y_align: Clutter.ActorAlign.CENTER});

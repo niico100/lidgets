@@ -15,7 +15,11 @@
     spacing: 5px;
 }
 
-.lidgets-metric-icon {
+/*
+ * Panel icons. system-status-icon is only sized by .panel rules, so without
+ * this an icon moved into the drawer, outside the panel, draws at full size.
+ */
+.lidgets-panel-icon {
     icon-size: 16px;
 }
 
