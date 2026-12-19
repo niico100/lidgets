@@ -264,7 +264,9 @@ optional-chained with a plain-GNOME fallback.
 
 ### Weather location
 
-Always chosen by the user: type a place, pick it from the live-searched list.
+Always chosen by the user: type a place, pick it from the live-searched list,
+either in preferences or in the box at the bottom of the weather dropdown
+(Enter takes the top match).
 Nothing looks up the IP address — that used to mean a plaintext `http://`
 request to a third party that answered with the user's city, which is a poor
 default to ship.

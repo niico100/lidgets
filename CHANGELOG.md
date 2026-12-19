@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Change the weather location straight from the weather dropdown: type a
+  town and pick it from the live results, or press Enter for the top match.
 - Keep the markets and displays icons panel-sized when they are shown in the
   drawer.
 - Show just `$` in the panel when no currency conversion is displayed.

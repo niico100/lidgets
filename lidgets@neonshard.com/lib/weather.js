@@ -1,7 +1,8 @@
 /*
  * Weather from Open-Meteo, with an 8-hour temperature and rain dropdown.
  *
- * The location is always one the user picked in preferences. Nothing here
+ * The location is always one the user picked, in preferences or in the
+ * dropdown's search box. Nothing here
  * looks up the IP address: that used to mean a plaintext request to a third
  * party that answered with the user's city, which is a poor default to ship.
  * On first run the place is guessed from the machine's own timezone instead,
@@ -18,7 +19,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import {geocode, makeJsonFetcher, watchNetworkRecovery} from './geocode.js';
+import {describePlace, geocode, makeJsonFetcher, watchNetworkRecovery} from './geocode.js';
 import {panelText} from './weather-panel.js';
 
 
@@ -55,6 +56,7 @@ const MOON_PHASES = ['🌑', '🌒', '🌓', '🌔', '🌕', '🌖', '🌗', '�
 
 const HTTP_TIMEOUT_SECONDS = 15;
 const MAX_DISPLAY_CITY_LENGTH = 160;
+const SEARCH_DEBOUNCE_MS = 400;
 
 // Resolved lazily: at module scope the gettext domain is not bound yet.
 const noLocationText = () => _('\u26a0 Set a weather location');
@@ -140,6 +142,9 @@ class WeatherIndicator extends PanelMenu.Button {
         this._failed = false;
         this._destroyed = false;
         this._requestGeneration = 0;
+        this._searchTimeoutId = 0;
+        this._searchSerial = 0;
+        this._places = [];
 
         this._label = new St.Label({
             text: '⏳ …',
@@ -163,6 +168,16 @@ class WeatherIndicator extends PanelMenu.Button {
         ];
 
         this.connect('destroy', () => this._onDestroy());
+
+        // The forecast part is rebuilt on every refresh; the search box is
+        // built once below it so a refresh never wipes what is being typed.
+        this._forecastSection = new PopupMenu.PopupMenuSection();
+        this.menu.addMenuItem(this._forecastSection);
+        this._buildSearch();
+        this.menu.connect('open-state-changed', (_menu, open) => {
+            if (!open)
+                this._clearSearch();
+        });
 
         this._buildMenu();
         this._doReload();
@@ -352,12 +367,107 @@ class WeatherIndicator extends PanelMenu.Button {
         this._buildMenu();
     }
 
+    /* --------------------------------------------------------------- search */
+
+    _buildSearch() {
+        this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem(_('Change location')));
+
+        const item = new PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false});
+        this._searchEntry = new St.Entry({
+            hint_text: _('Type a town or city…'),
+            can_focus: true,
+            x_expand: true,
+            accessible_name: _('Search for a weather location'),
+        });
+        this._searchEntry.clutter_text.connect('text-changed', () => this._queueSearch());
+        // Enter picks the top match, so a quick "paris⏎" just works.
+        this._searchEntry.clutter_text.connect('activate', () => {
+            if (this._places.length > 0)
+                this._choosePlace(this._places[0]);
+        });
+        item.add_child(this._searchEntry);
+        this.menu.addMenuItem(item);
+
+        this._resultsSection = new PopupMenu.PopupMenuSection();
+        this.menu.addMenuItem(this._resultsSection);
+    }
+
+    _queueSearch() {
+        if (this._searchTimeoutId !== 0)
+            GLib.source_remove(this._searchTimeoutId);
+        this._searchTimeoutId = GLib.timeout_add(
+            GLib.PRIORITY_DEFAULT, SEARCH_DEBOUNCE_MS, () => {
+                this._searchTimeoutId = 0;
+                this._runSearch();
+                return GLib.SOURCE_REMOVE;
+            });
+    }
+
+    _runSearch() {
+        const query = this._searchEntry.get_text().trim();
+        const serial = ++this._searchSerial;
+        if (query.length < 2) {
+            this._showPlaces([]);
+            return;
+        }
+        this._showMessage(_('Searching…'));
+        geocode(this._fetchJson, query, places => {
+            // A later keystroke already superseded this reply.
+            if (this._destroyed || serial !== this._searchSerial)
+                return;
+            if (places === null)
+                this._showMessage(_('Could not reach the place lookup service'));
+            else if (places.length === 0)
+                this._showMessage(_('No matching places'));
+            else
+                this._showPlaces(places);
+        });
+    }
+
+    _showMessage(text) {
+        this._places = [];
+        this._resultsSection.removeAll();
+        const item = new PopupMenu.PopupMenuItem(text, {reactive: false, can_focus: false});
+        item.label.opacity = 160;
+        this._resultsSection.addMenuItem(item);
+    }
+
+    _showPlaces(places) {
+        this._places = places;
+        this._resultsSection.removeAll();
+        for (const place of places) {
+            this._resultsSection.addAction(
+                describePlace(place).slice(0, MAX_DISPLAY_CITY_LENGTH),
+                () => this._choosePlace(place));
+        }
+    }
+
+    _choosePlace(place) {
+        this._settings.set_double('weather-latitude', place.latitude);
+        this._settings.set_double('weather-longitude', place.longitude);
+        this._settings.set_string('weather-city', place.name);
+        this._clearSearch();
+        this.menu.close();
+    }
+
+    _clearSearch() {
+        if (this._destroyed)
+            return;
+        if (this._searchTimeoutId !== 0) {
+            GLib.source_remove(this._searchTimeoutId);
+            this._searchTimeoutId = 0;
+        }
+        this._searchSerial++;
+        this._searchEntry.set_text('');
+        this._showPlaces([]);
+    }
+
     _buildMenu() {
-        this.menu.removeAll();
+        this._forecastSection.removeAll();
 
         const data = this._forecast;
         if (!data) {
-            this.menu.addMenuItem(new PopupMenu.PopupMenuItem(
+            this._forecastSection.addMenuItem(new PopupMenu.PopupMenuItem(
                 _('Forecast is loading…'), {reactive: false}));
             return;
         }
@@ -371,16 +481,16 @@ class WeatherIndicator extends PanelMenu.Button {
             `${this._symbolNow()}  ${current}${unit}   Today ${high}° / ${low}°`,
             {reactive: false, can_focus: false});
         heading.label.style = 'font-weight: bold;';
-        this.menu.addMenuItem(heading);
+        this._forecastSection.addMenuItem(heading);
 
         const location = new PopupMenu.PopupMenuItem(
             (this._city || _('Unknown location')).slice(0, MAX_DISPLAY_CITY_LENGTH),
             {reactive: false, can_focus: false});
         location.label.add_style_class_name('lidgets-dim');
         location.label.opacity = 160;
-        this.menu.addMenuItem(location);
+        this._forecastSection.addMenuItem(location);
 
-        this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem(_('Next 8 hours')));
+        this._forecastSection.addMenuItem(new PopupMenu.PopupSeparatorMenuItem(_('Next 8 hours')));
 
         const forecastBox = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
@@ -427,18 +537,19 @@ class WeatherIndicator extends PanelMenu.Button {
 
         const section = new PopupMenu.PopupMenuSection();
         section.actor.add_child(scrollView);
-        this.menu.addMenuItem(section);
+        this._forecastSection.addMenuItem(section);
     }
 
     _onDestroy() {
         this._destroyed = true;
         this._requestGeneration++;
-        for (const id of [this._weatherTimeoutId, this._reloadId]) {
+        for (const id of [this._weatherTimeoutId, this._reloadId, this._searchTimeoutId]) {
             if (id !== 0)
                 GLib.source_remove(id);
         }
         this._weatherTimeoutId = 0;
         this._reloadId = 0;
+        this._searchTimeoutId = 0;
         this._stopNetworkWatch?.();
         this._stopNetworkWatch = null;
 
