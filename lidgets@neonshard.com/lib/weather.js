@@ -477,11 +477,22 @@ class WeatherIndicator extends PanelMenu.Button {
         const high = Math.round(data.daily.temperature_2m_max[0]);
         const low = Math.round(data.daily.temperature_2m_min[0]);
 
+        const start = this._currentHourIndex(data);
+        const nextEight = data.hourly.precipitation_probability.slice(start, start + 8);
+        const rainChance = nextEight.length > 0 ? Math.max(...nextEight) : 0;
+
+        // The dropdown always shows every reading; the panel switches in
+        // preferences only choose what sits in the panel itself.
         const heading = new PopupMenu.PopupMenuItem(
-            `${this._symbolNow()}  ${current}${unit}   Today ${high}° / ${low}°`,
+            `${this._symbolNow()}  ${current}${unit}   ${_('Rain')} ${rainChance}%`,
             {reactive: false, can_focus: false});
         heading.label.style = 'font-weight: bold;';
         this._forecastSection.addMenuItem(heading);
+
+        const range = new PopupMenu.PopupMenuItem(
+            `${_('High')} ${high}${unit}   ${_('Low')} ${low}${unit}`,
+            {reactive: false, can_focus: false});
+        this._forecastSection.addMenuItem(range);
 
         const location = new PopupMenu.PopupMenuItem(
             (this._city || _('Unknown location')).slice(0, MAX_DISPLAY_CITY_LENGTH),
@@ -490,17 +501,17 @@ class WeatherIndicator extends PanelMenu.Button {
         location.label.opacity = 160;
         this._forecastSection.addMenuItem(location);
 
-        this._forecastSection.addMenuItem(new PopupMenu.PopupSeparatorMenuItem(_('Next 8 hours')));
+        this._forecastSection.addMenuItem(new PopupMenu.PopupSeparatorMenuItem(_('Next 24 hours')));
 
         const forecastBox = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
             x_expand: true,
         });
 
-        const start = this._currentHourIndex(data);
-        const end = Math.min(start + 8, data.hourly.time.length);
+        // Every third hour across the next day.
+        const end = Math.min(start + 24, data.hourly.time.length);
         let previousDate = '';
-        for (let i = start; i < end; i++) {
+        for (let i = start; i < end; i += 3) {
             const timestamp = data.hourly.time[i];
             const date = timestamp.slice(0, 10);
             if (date !== previousDate) {

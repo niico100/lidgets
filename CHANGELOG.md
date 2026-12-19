@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The weather dropdown steps through the next 24 hours every 3 hours and always
+  shows the symbol, temperature, chance of rain, high and low; the panel
+  switches in preferences only change the panel.
 - Change the weather location straight from the weather dropdown: type a
   town and pick it from the live results, or press Enter for the top match.
 - Keep the markets and displays icons panel-sized when they are shown in the

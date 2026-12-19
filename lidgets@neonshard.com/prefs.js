@@ -718,7 +718,7 @@ export default class LidgetsPreferences extends ExtensionPreferences {
 
         const panelGroup = new Adw.PreferencesGroup({
             title: _('Shown in the panel'),
-            description: _('With everything off, the weather symbol stays so the forecast can still be opened.'),
+            description: _('Only changes the panel; the dropdown always shows everything. With everything off, the weather symbol stays so the forecast can still be opened.'),
         });
         settings.bind('weather-enabled', panelGroup, 'sensitive', Gio.SettingsBindFlags.GET);
         page.add(panelGroup);
