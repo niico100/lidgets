@@ -1,12 +1,17 @@
 /*
- * World clocks: a compact strip of times in the panel, and a dropdown with the
- * full date and UTC offset for each zone.
+ * World clocks: a compact strip of times in the panel, and a dropdown with a
+ * day/night world map and the full date and UTC offset for each zone.
+ *
+ * The map exists only while the dropdown is open: its actor and the decoded
+ * land image are built on open and dropped on close, so a closed menu costs
+ * nothing, and it repaints once a minute with the clocks while open.
  */
 
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
+import Cairo from 'cairo';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -14,6 +19,16 @@ import {
     log, monotonicMs, warn, warnRateLimited,
 } from './diagnostics.js';
 import {clockLabel} from './timezones.js';
+import {subsolarPoint, terminatorLatitude, zoneCoordinates} from './daynight.js';
+
+const MAP_WIDTH = 360;
+const MAP_HEIGHT = 180;
+const MAP_IMAGE_WIDTH = 720;
+const MAP_IMAGE_HEIGHT = 360;
+const ZONE_TABLES = [
+    `${GLib.getenv('TZDIR') || '/usr/share/zoneinfo'}/zone1970.tab`,
+    '/usr/share/zoneinfo/zone.tab',
+];
 
 /*
  * Preferences enforce the same limit, but settings can also be changed with
@@ -74,10 +89,15 @@ function formatOffset(timeZone) {
 
 export const ClocksIndicator = GObject.registerClass(
 class ClocksIndicator extends PanelMenu.Button {
-    _init(settings) {
+    _init(settings, path) {
         super._init(0.0, _('World Clocks'), false);
 
         this._settings = settings;
+        this._landPath = `${path}/images/world-land.png`;
+        this._map = null;
+        this._land = null;
+        this._zonePoints = new Map();
+        this._zonePointsKey = null;
         this._tickId = 0;
         this._refreshIdleId = 0;
         this._refreshing = false;
@@ -98,6 +118,17 @@ class ClocksIndicator extends PanelMenu.Button {
                 `changed::${key}`, () => this._queueRefresh(key)));
 
         this.connect('destroy', () => this._onDestroy());
+
+        this._mapSection = new PopupMenu.PopupMenuSection();
+        this._clocksSection = new PopupMenu.PopupMenuSection();
+        this.menu.addMenuItem(this._mapSection);
+        this.menu.addMenuItem(this._clocksSection);
+        this.menu.connect('open-state-changed', (_menu, open) => {
+            if (open)
+                this._showMap();
+            else
+                this._hideMap();
+        });
 
         this._refresh();
         this._scheduleTick();
@@ -208,10 +239,11 @@ class ClocksIndicator extends PanelMenu.Button {
     }
 
     _rebuildMenu(clocks, use24h) {
-        this.menu.removeAll();
+        this._clocksSection.removeAll();
+        this._map?.queue_repaint();
 
         if (clocks.length === 0) {
-            this.menu.addMenuItem(new PopupMenu.PopupMenuItem(
+            this._clocksSection.addMenuItem(new PopupMenu.PopupMenuItem(
                 _('No clocks configured'), {reactive: false}));
             return;
         }
@@ -240,7 +272,111 @@ class ClocksIndicator extends PanelMenu.Button {
             }));
 
             item.add_child(box);
-            this.menu.addMenuItem(item);
+            this._clocksSection.addMenuItem(item);
+        }
+    }
+
+    /* ------------------------------------------------------------------ map */
+
+    _showMap() {
+        if (this._map)
+            return;
+        try {
+            this._land = Cairo.ImageSurface.createFromPNG(this._landPath);
+        } catch (e) {
+            warn(`Day/night map image unavailable: ${e.message}`);
+            this._land = null;
+        }
+        this._loadZonePoints();
+
+        const item = new PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false});
+        this._map = new St.DrawingArea({
+            width: MAP_WIDTH,
+            height: MAP_HEIGHT,
+            x_expand: true,
+            x_align: Clutter.ActorAlign.CENTER,
+            accessible_name: _('Map of where it is day and night'),
+        });
+        this._map.connect('repaint', area => {
+            const cr = area.get_context();
+            try {
+                this._paintMap(cr, ...area.get_surface_size());
+            } finally {
+                cr.$dispose();
+            }
+        });
+        item.add_child(this._map);
+        this._mapSection.addMenuItem(item);
+    }
+
+    _hideMap() {
+        this._mapSection.removeAll();
+        this._map = null;
+        this._land?.finish();
+        this._land = null;
+    }
+
+    /*
+     * Each clock's zone has its main city's coordinates in tzdata's own
+     * table. Only the zones on screen are kept, and the file is only read
+     * again when the clock list changes.
+     */
+    _loadZonePoints() {
+        const zones = this._clocks().map(entry => entry[0]);
+        const key = zones.join('\n');
+        if (key === this._zonePointsKey)
+            return;
+        this._zonePointsKey = key;
+        this._zonePoints = new Map();
+        for (const file of ZONE_TABLES) {
+            try {
+                const [, bytes] = GLib.file_get_contents(file);
+                this._zonePoints = zoneCoordinates(new TextDecoder().decode(bytes), zones);
+                return;
+            } catch {
+                // Try the next table; no dots is fine.
+            }
+        }
+    }
+
+    _paintMap(cr, width, height) {
+        const x = lon => (lon + 180) / 360 * width;
+        const y = lat => (90 - lat) / 180 * height;
+
+        cr.setSourceRGB(0.13, 0.24, 0.36);
+        cr.rectangle(0, 0, width, height);
+        cr.fill();
+
+        if (this._land) {
+            cr.save();
+            cr.scale(width / MAP_IMAGE_WIDTH, height / MAP_IMAGE_HEIGHT);
+            cr.setSourceRGB(0.47, 0.62, 0.40);
+            cr.maskSurface(this._land, 0, 0);
+            cr.restore();
+        }
+
+        // Night: everything beyond the terminator, towards the dark pole.
+        const sun = subsolarPoint(new Date());
+        const darkEdge = sun.lat > 0 ? height : 0;
+        cr.moveTo(0, darkEdge);
+        for (let px = 0; px <= width; px += 2)
+            cr.lineTo(px, y(terminatorLatitude(sun, px / width * 360 - 180)));
+        cr.lineTo(width, darkEdge);
+        cr.closePath();
+        cr.setSourceRGBA(0.02, 0.03, 0.10, 0.55);
+        cr.fill();
+
+        cr.setSourceRGB(1.0, 0.85, 0.25);
+        cr.arc(x(sun.lon), y(sun.lat), 5, 0, 2 * Math.PI);
+        cr.fill();
+
+        cr.setLineWidth(1.5);
+        for (const point of this._zonePoints.values()) {
+            cr.arc(x(point.lon), y(point.lat), 3, 0, 2 * Math.PI);
+            cr.setSourceRGB(1, 1, 1);
+            cr.fillPreserve();
+            cr.setSourceRGB(0.85, 0.15, 0.15);
+            cr.stroke();
         }
     }
 
@@ -261,6 +397,9 @@ class ClocksIndicator extends PanelMenu.Button {
 
     _onDestroy() {
         this._destroyed = true;
+        this._land?.finish();
+        this._land = null;
+        this._map = null;
         if (this._tickId !== 0) {
             GLib.source_remove(this._tickId);
             this._tickId = 0;

@@ -12,6 +12,7 @@ check:
 	@node tests/test_displays.cjs
 	@node tests/test_ip.cjs
 	@node tests/test_weather.cjs
+	@node tests/test_daynight.cjs
 	@PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py'
 	@for file in $(SOURCE_DIR)/extension.js $(SOURCE_DIR)/prefs.js $(SOURCE_DIR)/lib/*.js; do \
 		node --check "$$file" || exit 1; \
@@ -26,6 +27,7 @@ pack: check
 	gnome-extensions pack --force --out-dir $(DIST_DIR) \
 		--extra-source=lib \
 		--extra-source=icons \
+		--extra-source=images \
 		--extra-source=LICENSE \
 		--extra-source=CREDITS \
 		$(SOURCE_DIR)

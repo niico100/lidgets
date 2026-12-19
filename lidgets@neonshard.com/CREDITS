@@ -16,3 +16,8 @@ The copied files are:
     icons/network-symbolic.svg
     icons/storage-symbolic.svg
     icons/temperature-symbolic.svg
+
+The day/night map's land shapes (images/world-land.png) are rendered by
+tools/make-world-map.py from Natural Earth's public-domain 1:110m land data:
+
+    https://www.naturalearthdata.com/

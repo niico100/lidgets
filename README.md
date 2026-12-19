@@ -164,13 +164,15 @@ lidgets@neonshard.com/
   prefs.js         Adw preferences window (5 pages)
   stylesheet.css
   icons/           symbolic system-metric icons
+  images/          day/night map land mask (from tools/make-world-map.py)
   CREDITS          attribution for derived icon assets
   LICENSE          GPL-2.0 license
   lib/
     sensors.js     /proc + /sys sampling; imported by prefs.js too
     timezones.js   flag/city label composition; imported by prefs.js too
     metrics.js     metrics panel indicator
-    clocks.js      world clocks indicator
+    clocks.js      world clocks indicator with the day/night map
+    daynight.js    sun position and terminator maths, covered by tests
     weather.js     Open-Meteo indicator
     weather-panel.js  Panel readings to show; imported by prefs.js too
     ip.js          Public IP address, country flag and VPN state
@@ -260,6 +262,16 @@ own mind, so they do no work on a timer.
 Not required. It is used where available for extra precision — which monitor
 the panel is on, and which screen edge it occupies — and every reference is
 optional-chained with a plain-GNOME fallback.
+
+### Day/night map
+
+Clicking the clocks opens a world map with night shaded, a yellow dot where the
+sun is overhead and a dot for each clock's city (from tzdata's `zone1970.tab`).
+The land is a 720×360 grey+alpha PNG drawn from Natural Earth's public-domain
+1:110m land outline; regenerate it with
+`python3 tools/make-world-map.py ne_110m_land.geojson lidgets@neonshard.com/images/world-land.png`.
+The map is built when the dropdown opens and freed when it closes, and repaints
+once a minute while open.
 
 ### Weather location
 

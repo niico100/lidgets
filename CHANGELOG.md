@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Clicking the clocks shows a world map of where it is day and night, with the
+  sun's position and a dot for each clock's city.
 - The currency widget no longer shows conversions in the panel. Clicking its
   `$` opens a converter card that stays on screen until its close button,
   Escape or another click on `$`.
