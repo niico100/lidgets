@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The currency widget no longer shows conversions in the panel. Clicking its
+  `$` opens a converter card that stays on screen until its close button,
+  Escape or another click on `$`.
 - The weather dropdown steps through the next 24 hours every 3 hours and always
   shows the symbol, temperature, chance of rain, high and low; the panel
   switches in preferences only change the panel.

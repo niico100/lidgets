@@ -243,6 +243,7 @@ export default class LidgetsExtension extends Extension {
             const indicator = new widget.ctor(this._settings, this.path);
             Main.panel.addToStatusArea(
                 widget.role, indicator, baseIndex + offset, box);
+            indicator.detachFromMenuManager?.();
             this._indicators.push(indicator);
             offset++;
         }

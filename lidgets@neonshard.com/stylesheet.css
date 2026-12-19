@@ -37,6 +37,49 @@
     margin-left: 24px;
 }
 
+/* The converter card floats over everything until it is closed. */
+.lidgets-currency-card {
+    padding: 12px;
+    spacing: 8px;
+    min-width: 300px;
+}
+
+.lidgets-currency-row {
+    spacing: 6px;
+}
+
+.lidgets-currency-button {
+    padding: 4px 8px;
+    min-height: 0;
+}
+
+.lidgets-currency-close {
+    padding: 4px;
+    min-height: 0;
+    border-radius: 99px;
+}
+
+.lidgets-currency-current {
+    font-weight: bold;
+    background-color: -st-accent-color;
+    color: -st-accent-fg-color;
+}
+
+.lidgets-currency-pair {
+    margin-top: 4px;
+}
+
+.lidgets-currency-result {
+    font-weight: bold;
+    font-size: 1.1em;
+    padding-top: 4px;
+}
+
+.lidgets-currency-section {
+    padding-top: 6px;
+    font-size: 0.9em;
+}
+
 /*
  * The drawer borrows popup-menu-content from the shell theme for its
  * background and border, so it tracks light/dark automatically. These rules
